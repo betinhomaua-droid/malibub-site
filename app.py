@@ -2099,18 +2099,18 @@ def finance_price_tables():
   else: db.session.add(PricePreset(name=name,exam_type=exam_type,amount=round(amount,2)))
   db.session.commit()
   flash("Valor salvo."); return redirect("/finance/tabelas")
- standard="\n".join(html_escape(t)+" — R$ "+format(v,".2f").replace(".",",") for t,v in STANDARD_PRICES_2026)
+ standard="\n".join(str(html_escape(t))+" — R$ "+format(v,".2f").replace(".",",") for t,v in STANDARD_PRICES_2026)
  presets=PricePreset.query.order_by(PricePreset.name,PricePreset.exam_type).all()
  groups={}
  for p in presets: groups.setdefault(p.name,[]).append(p)
  custom=""
  for name,items in groups.items():
-  rows="".join("<tr><td>"+html_escape(p.exam_type)+"</td><td>R$ "+format(p.amount,".2f").replace(".",",")+"</td><td><form method='post' action='/finance/tabelas/"+str(p.id)+"/excluir'>"+csrf_field()+"<button>Excluir</button></form></td></tr>" for p in items)
-  custom+="<div class='card'><h3>"+html_escape(name)+"</h3><table><tr><th>Exame</th><th>Valor</th><th>Ação</th></tr>"+rows+"</table></div>"
+  rows="".join("<tr><td>"+str(html_escape(p.exam_type))+"</td><td>R$ "+format(p.amount,".2f").replace(".",",")+"</td><td><form method='post' action='/finance/tabelas/"+str(p.id)+"/excluir'>"+str(csrf_field())+"<button>Excluir</button></form></td></tr>" for p in items)
+  custom+="<div class='card'><h3>"+str(html_escape(name))+"</h3><table><tr><th>Exame</th><th>Valor</th><th>Ação</th></tr>"+rows+"</table></div>"
  clinics=User.query.filter_by(role="Clinica").order_by(User.name).all()
- options="".join("<option value='"+str(u.id)+"'>"+html_escape(u.name)+"</option>" for u in clinics)
- tables="".join("<option value='"+html_escape(n)+"'>"+html_escape(n)+"</option>" for n in groups)
- types="".join("<option value='"+html_escape(t)+"'>" for t,_ in STANDARD_PRICES_2026)
+ options="".join("<option value='"+str(u.id)+"'>"+str(html_escape(u.name))+"</option>" for u in clinics)
+ tables="".join("<option value='"+str(html_escape(n))+"'>"+str(html_escape(n))+"</option>" for n in groups)
+ types="".join("<option value='"+str(html_escape(t))+"'>" for t,_ in STANDARD_PRICES_2026)
  body=f"""<h1>Financeiro — Tabelas de preços</h1><p><a class='btn' href='/finance'>Voltar ao financeiro</a></p><div class='card'><h2>Tipos de exames e valores padrão</h2><div class='price-catalog-text' style='white-space:pre-line;line-height:2'>{standard}</div></div><div class='card'><h2>Tabelas personalizadas para futuras clínicas</h2><p>Crie uma tabela comercial por nome e inclua valores por exame. O mesmo nome e exame atualiza o valor anterior.</p><form method='post'>{csrf_field()}<label>Nome da tabela<input name='name' maxlength='100' required></label><label>Tipo de exame<input name='exam_type' list='types' maxlength='100' required></label><datalist id='types'>{types}</datalist><label>Valor (R$)<input type='number' name='amount' min='0.01' step='0.01' required></label><button class='gold'>Salvar valor</button></form></div>{custom or "<div class='card'>Nenhuma tabela personalizada cadastrada.</div>"}<div class='card'><h2>Aplicar tabela à clínica</h2><p>Atualiza apenas os preços para novos exames. Não altera lançamentos anteriores.</p><form method='post' action='/finance/tabelas/aplicar'>{csrf_field()}<label>Tabela<select name='name' required>{tables}</select></label><label>Clínica<select name='clinic_id' required>{options}</select></label><button class='gold' onclick="return confirm('Atualizar preços contratados desta clínica?')">Aplicar tabela</button></form></div>"""
  body+="<style>.price-catalog{display:grid;gap:0}.price-line{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:12px;padding:12px 8px;border-bottom:1px solid #dce6ea}.price-line strong:last-child{text-align:right}@media(max-width:600px){.price-line{grid-template-columns:minmax(0,1fr) 110px}}</style>"
  return page(body)
