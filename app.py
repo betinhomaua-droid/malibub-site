@@ -2105,7 +2105,7 @@ def finance_price_tables():
  for p in presets: groups.setdefault(p.name,[]).append(p)
  custom=""
  for name,items in groups.items():
-  rows="".join("<tr><td>"+str(html_escape(p.exam_type))+"</td><td>R$ "+format(p.amount,".2f").replace(".",",")+"</td><td><form method='post' action='/finance/tabelas/"+str(p.id)+"/excluir'>"+csrf_field()+"<button>Excluir</button></form></td></tr>" for p in items)
+  rows="".join("<tr><td>"+str(html_escape(p.exam_type))+"</td><td>R$ "+format(p.amount,".2f").replace(".",",")+"</td><td><form method='post' action='/finance/tabelas/"+str(p.id)+"/excluir'>"+str(csrf_field())+"<button>Excluir</button></form></td></tr>" for p in items)
   custom+="<div class='card'><h3>"+str(html_escape(name))+"</h3><table><tr><th>Exame</th><th>Valor</th><th>Ação</th></tr>"+rows+"</table></div>"
  clinics=User.query.filter_by(role="Clinica").order_by(User.name).all()
  options="".join("<option value='"+str(u.id)+"'>"+str(html_escape(u.name))+"</option>" for u in clinics)
