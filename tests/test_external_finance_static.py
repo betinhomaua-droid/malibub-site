@@ -12,7 +12,7 @@ class ExternalFinanceTests(unittest.TestCase):
    '@app.route("/finance/exames-externos",methods=["GET","POST"])',
    "db.session.add(ExternalExam(",
    "external_by_finance=",
-   "externals=ExternalExam.query.filter(",
+   "external_q=ExternalExam.query.filter(",
    'external_total=sum(',
    'data.append([x.service_date.strftime("%d/%m/%Y")',
    "Exames externos devem ser excluídos pela área Exames externos.",
