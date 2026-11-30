@@ -323,6 +323,14 @@ class ExamFile(db.Model):
  id=db.Column(db.Integer,primary_key=True); exam_id=db.Column(db.Integer); name=db.Column(db.String(255)); stored=db.Column(db.String(255)); kind=db.Column(db.String(30),default="entrada"); uploaded_by=db.Column(db.String(100)); scan_status=db.Column(db.String(20),default="PENDENTE"); scan_detail=db.Column(db.String(255))
 class Finance(db.Model):
  id=db.Column(db.Integer,primary_key=True); date=db.Column(db.Date,default=datetime.utcnow().date); description=db.Column(db.String(200)); kind=db.Column(db.String(20)); amount=db.Column(db.Float,default=0); created_at=db.Column(db.DateTime,default=datetime.utcnow)
+class ExternalClient(db.Model):
+ id=db.Column(db.Integer,primary_key=True)
+ name=db.Column(db.String(140),nullable=False)
+ responsible=db.Column(db.String(120),nullable=False)
+ whatsapp=db.Column(db.String(30),nullable=False)
+ software=db.Column(db.String(160),nullable=False)
+ billing_email=db.Column(db.String(160),nullable=False)
+
 class ExternalExam(db.Model):
  id=db.Column(db.Integer,primary_key=True)
  clinic_id=db.Column(db.Integer,index=True,nullable=False)
@@ -2122,6 +2130,34 @@ def finance_apply_preset():
  flash("Tabela aplicada. Exames anteriores preservados.")
  return redirect(url_for("admin_clinic_prices",uid=clinic.id))
 
+@app.route("/finance/clientes-externos",methods=["GET","POST"])
+def finance_external_clients():
+ if session.get("role")!="Radiologista": return redirect("/")
+ if request.method=="POST":
+  cid=request.form.get("client_id",type=int)
+  client=db.session.get(ExternalClient,cid) if cid else None
+  if cid and not client: return redirect("/finance/clientes-externos")
+  name=request.form.get("name","").strip()[:140]
+  responsible=request.form.get("responsible","").strip()[:120]
+  whatsapp=request.form.get("whatsapp","").strip()[:30]
+  software=request.form.get("software","").strip()[:160]
+  billing_email=request.form.get("billing_email","").strip().lower()[:160]
+  if not all((name,responsible,whatsapp,software,billing_email)) or "@" not in billing_email:
+   flash("Preencha todos os campos e informe um e-mail válido."); return redirect("/finance/clientes-externos")
+  if client:
+   client.name=name; client.responsible=responsible; client.whatsapp=whatsapp; client.software=software; client.billing_email=billing_email
+  else: db.session.add(ExternalClient(name=name,responsible=responsible,whatsapp=whatsapp,software=software,billing_email=billing_email))
+  db.session.commit()
+  flash("Cadastro externo salvo.")
+  return redirect("/finance/clientes-externos")
+ clients=ExternalClient.query.order_by(ExternalClient.name).all()
+ edit_id=request.args.get("editar",type=int)
+ edit=next((c for c in clients if c.id==edit_id),None)
+ def safe(v): return str(html_escape(v or ""))
+ rows="".join("<tr><td>"+safe(c.name)+"</td><td>"+safe(c.responsible)+"</td><td>"+safe(c.whatsapp)+"</td><td>"+safe(c.software)+"</td><td>"+safe(c.billing_email)+"</td><td><a href='/finance/clientes-externos?editar="+str(c.id)+"'>Editar</a></td></tr>" for c in clients)
+ body=f"""<h1>Clínicas e plataformas externas</h1><p class="muted">Cadastro administrativo, sem acesso ao portal.</p><div class="card"><h2>{'Editar' if edit else 'Cadastrar'} clínica/plataforma externa</h2><form method="post">{csrf_field()}<input type="hidden" name="client_id" value="{edit.id if edit else ''}"><div class="grid"><label>Nome<input name="name" value="{safe(edit.name) if edit else ''}" maxlength="140" required></label><label>Responsável<input name="responsible" value="{safe(edit.responsible) if edit else ''}" maxlength="120" required></label><label>WhatsApp<input name="whatsapp" value="{safe(edit.whatsapp) if edit else ''}" maxlength="30" required></label><label>Software<input name="software" value="{safe(edit.software) if edit else ''}" maxlength="160" required></label><label>E-mail para cobrança<input type="email" name="billing_email" value="{safe(edit.billing_email) if edit else ''}" maxlength="160" required></label></div><button class="gold">Salvar</button></form></div><div class="card"><h2>Cadastros</h2><div style="overflow-x:auto"><table><tr><th>Nome</th><th>Responsável</th><th>WhatsApp</th><th>Software</th><th>E-mail cobrança</th><th>Ação</th></tr>{rows or '<tr><td colspan="6">Nenhum cadastro externo.</td></tr>'}</table></div></div><a class="btn" href="/finance/exames-externos">Exames externos</a>"""
+ return page(body)
+
 @app.route("/finance/exames-externos",methods=["GET","POST"])
 def finance_external_exams():
  if session.get("role")!="Radiologista": return redirect("/")
@@ -2153,7 +2189,7 @@ def finance_external_exams():
  clinic_map={u.id:u for u in User.query.filter(User.id.in_({x.clinic_id for x in recent})).all()} if recent else {}
  amounts={f.id:f.amount for f in Finance.query.filter(Finance.id.in_({x.finance_id for x in recent})).all()} if recent else {}
  rows="".join("<tr><td>"+str(html_escape((clinic_map.get(x.clinic_id).name if clinic_map.get(x.clinic_id) else "—")))+"</td><td>"+str(html_escape(x.patient))+"</td><td>"+str(html_escape(x.exam_type))+"</td><td>"+x.service_date.strftime("%d/%m/%Y")+"</td><td>"+x.competence.strftime("%m/%Y")+"</td><td>R$ "+format(amounts.get(x.finance_id,0),".2f")+"</td><td><form method='post' action='/finance/exames-externos/"+str(x.id)+"/excluir'>"+csrf_field()+"<button type='submit'>Excluir</button></form></td></tr>" for x in recent)
- body=f"""<h1>Exames externos</h1><p class="muted">Controle financeiro, sem laudos ou anexos. Cada lançamento entra automaticamente na competência da clínica.</p><div class="card"><h2>Novo exame externo</h2><form method="post">{csrf_field()}<div class="grid"><label>Clínica<select name="clinic_id" required><option value="">Selecione</option>{options}</select></label><label>Paciente<input name="patient" maxlength="120" required></label><label>Tipo de exame<input name="exam_type" maxlength="100" required></label><label>Data do serviço<input type="date" name="service_date" value="{today.isoformat()}" required></label><label>Competência<input type="month" name="competence" value="{today.strftime('%Y-%m')}" required></label><label>Valor (R$)<input type="number" name="amount" min="0.01" step="0.01" required></label></div><button class="gold" type="submit">Adicionar ao faturamento</button></form></div><div class="card"><h2>Últimos lançamentos externos</h2><div style="overflow-x:auto"><table><tr><th>Clínica</th><th>Paciente</th><th>Exame</th><th>Data</th><th>Competência</th><th>Valor</th><th>Ação</th></tr>{rows or '<tr><td colspan="7">Nenhum lançamento externo.</td></tr>'}</table></div></div><a class="btn" href="/finance">Voltar ao financeiro</a>"""
+ body=f"""<h1>Exames externos</h1><p><a class="btn" href="/finance/clientes-externos">Clínicas/plataformas externas</a></p><p class="muted">Controle financeiro, sem laudos ou anexos. Cada lançamento entra automaticamente na competência da clínica.</p><div class="card"><h2>Novo exame externo</h2><form method="post">{csrf_field()}<div class="grid"><label>Clínica<select name="clinic_id" required><option value="">Selecione</option>{options}</select></label><label>Paciente<input name="patient" maxlength="120" required></label><label>Tipo de exame<input name="exam_type" maxlength="100" required></label><label>Data do serviço<input type="date" name="service_date" value="{today.isoformat()}" required></label><label>Competência<input type="month" name="competence" value="{today.strftime('%Y-%m')}" required></label><label>Valor (R$)<input type="number" name="amount" min="0.01" step="0.01" required></label></div><button class="gold" type="submit">Adicionar ao faturamento</button></form></div><div class="card"><h2>Últimos lançamentos externos</h2><div style="overflow-x:auto"><table><tr><th>Clínica</th><th>Paciente</th><th>Exame</th><th>Data</th><th>Competência</th><th>Valor</th><th>Ação</th></tr>{rows or '<tr><td colspan="7">Nenhum lançamento externo.</td></tr>'}</table></div></div><a class="btn" href="/finance">Voltar ao financeiro</a>"""
  return page(body)
 
 @app.post("/finance/exames-externos/<int:external_id>/excluir")
@@ -2278,7 +2314,7 @@ def finance():
   +"".join(items)+"</div></div></details>"
   for idx,(key,items) in enumerate(sorted(rows_by_month.items(),reverse=True))
  )
- body=f'''<h1>Financeiro MALIBUB</h1><p class="muted">Acompanhe receitas, custos da plataforma e saúde financeira.</p><p><a class="btn gold" href="/finance/exames-externos">Cadastrar exame externo</a> <a class="btn gold" href="/finance/tabelas">Tipos de exames e tabelas de preços</a></p>
+ body=f'''<h1>Financeiro MALIBUB</h1><p class="muted">Acompanhe receitas, custos da plataforma e saúde financeira.</p><p><a class="btn" href="/finance/clientes-externos">Clínicas/plataformas externas</a> <a class="btn gold" href="/finance/exames-externos">Cadastrar exame externo</a> <a class="btn gold" href="/finance/tabelas">Tipos de exames e tabelas de preços</a></p>
  <form method="get" class="card"><label>Período mensal<input type="month" name="month" value="{html_escape(month)}"></label><button type="submit">Filtrar</button><a class="btn" href="/finance">Todo o período</a></form>
  <div class="cards"><div class="card">Entradas<b>R$ {ent:.2f}</b></div><div class="card">Saídas<b>R$ {sai:.2f}</b></div><div class="card">Saldo<b>R$ {saldo:.2f}</b></div><div class="card">Infraestrutura<b>R$ {infra:.2f}</b></div><div class="card">Custos fixos<b>R$ {fixed:.2f}</b></div><div class="card">Custos variáveis<b>R$ {variable:.2f}</b></div><div class="card">Margem<b>{margem:.1f}%</b></div><div class="card">Saúde financeira<b>{health}</b></div><div class="card">Laudos liberados<b>{released}</b></div><div class="card">Receita de laudos<b>R$ {report_revenue:.2f}</b></div><div class="card">Ticket médio<b>R$ {ticket:.2f}</b></div><div class="card">Ponto de equilíbrio<b>{break_even:.1f} laudos</b></div></div>
  <div class="card"><h2>Relatório de produção para cobrança</h2><p class="muted">Gere o demonstrativo mensal em PDF com quantidade de laudos e valores da clínica.</p><form method="get" action="/finance/relatorio-producao"><div class="grid"><label>Clínica<select name="clinic_id" required><option value="">Selecione</option>{clinic_options}</select></label><label>Período<input type="month" name="month" value="{html_escape(month)}" required></label></div><button class="gold" type="submit" name="preview" value="0">Baixar relatório PDF</button> <button type="submit" name="preview" value="1" formtarget="_blank">Visualizar relatório</button></form></div> <div class="card"><h2>Novo lançamento</h2><form method="post">{csrf_field()}<div class="grid"><label>Categoria<select name="category"><option>Laudos</option><option>Registro</option><option>Hospedagem</option><option>Armazenamento</option><option>Domínio</option><option>Infraestrutura</option><option>Marketing</option><option>Impostos</option><option>Outros</option></select></label><label>Classificação do custo<select name="cost_class"><option value="">Não se aplica</option><option>Fixo</option><option>Variável</option></select></label><label>Descrição<input name="description" placeholder="Ex.: renovação anual, mensalidade, consumo R2" required></label><label>Mês de competência<input type="month" name="competence" value="{datetime.now(ZoneInfo('America/Sao_Paulo')).strftime('%Y-%m')}" required><small class="muted">O lançamento entrará nos totais do mês escolhido, mesmo se cadastrado depois.</small></label><label>Tipo<select name="kind"><option>Entrada</option><option>Saída</option></select></label><label>Valor (R$)<input type="number" min="0" step="0.01" name="amount" required></label></div><button class="gold">Adicionar lançamento</button></form></div>
