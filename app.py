@@ -1967,6 +1967,7 @@ def result_pdf(eid):
    ("BOTTOMPADDING",(0,0),(-1,-1),2)
   ]))
   technique_text="Obtidas imagens por Tomografia Computadorizada Feixe Cônico (Cone Beam) com aquisição do volume da região solicitada e, reconstruções sagitais, axiais e coronais, na reformatação do volume original."
+  is_panoramic="panor" in (e.exam_type or "").casefold()
   disclaimer_text="A mensuração (em milímetros) é uma simulação para localização nos cortes, é anatômica e não traduz a dimensão e inclinação do implante, devendo ser utilizada apenas em caráter ilustrativo, podendo ser medida qualquer outra área de interesse dentro do volume adquirido ou, diretamente nas imagens, seguindo as escalas milimétricas situadas nas laterais do corte sagital. As imagens 3D não devem ser utilizadas para mensurações."
   compact_body=ParagraphStyle("cbct_compact_body",parent=body,spaceBefore=0,spaceAfter=0)
   observation_style=ParagraphStyle("cbct_observation",parent=compact_body,fontName="Helvetica-Bold",spaceBefore=0,spaceAfter=0)
@@ -1985,7 +1986,8 @@ def result_pdf(eid):
     continue
    sty=ParagraphStyle("rich_body",parent=body,alignment={"left":0,"center":1,"right":2,"justify":4}.get(alignment,0))
    story.append(Paragraph(markup,sty))
-  story += [Spacer(1,5*mm),Paragraph(escape(disclaimer_text),body)]
+  if not is_panoramic:
+   story += [Spacer(1,5*mm),Paragraph(escape(disclaimer_text),body)]
 
  signer=escape(e.signed_by or "Dra. Marina"); signed=brasilia_stamp(e.signed_at or e.released_at)
  if not has_pdf_model:
