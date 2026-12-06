@@ -1752,8 +1752,8 @@ def result_pdf(eid):
    else:
     pdf_source=str(UPLOAD/clinic.report_model)
    reader=PdfReader(pdf_source)
-   first_page_text=(reader.pages[0].extract_text() or "") if reader.pages else ""
-   is_tmj_model="tmj" in first_page_text.casefold()
+   model_header_text=" ".join((page.extract_text() or "")[:1200] for page in list(reader.pages)[:3])
+   is_tmj_model="tmj" in model_header_text.casefold()
   except Exception:
    app.logger.warning("Não foi possível identificar o cabeçalho do modelo PDF da clínica",exc_info=True)
 
