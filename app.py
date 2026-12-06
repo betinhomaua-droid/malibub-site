@@ -1866,8 +1866,16 @@ def result_pdf(eid):
    Spacer(1,4*mm),
    Paragraph("<b>Descrição do exame:</b>",bold)
   ]
-  for markup,alignment in rich_report_blocks(e.report_html,e.report):
-   sty=ParagraphStyle("rich_tmj",parent=normal,alignment={"left":0,"center":1,"right":2,"justify":4}.get(alignment,0))
+  # O editor pode gerar parágrafos vazios (<p><br></p>) e quebras duplicadas.
+  # Ignorar somente os blocos sem texto evita lacunas grandes no PDF.
+  from html import unescape as html_unescape
+  import re
+  report_blocks=rich_report_blocks(e.report_html,e.report)
+  for markup,alignment in report_blocks:
+   visible_text=html_unescape(re.sub(r"<[^>]*>","",markup)).replace("\u00a0"," ").strip()
+   if not visible_text:
+    continue
+   sty=ParagraphStyle("rich_tmj",parent=normal,alignment={"left":0,"center":1,"right":2,"justify":4}.get(alignment,0),spaceBefore=0,spaceAfter=2)
    story_tmj.append(Paragraph(markup,sty))
   story_tmj += [
    Spacer(1,5*mm),
