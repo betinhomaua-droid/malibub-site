@@ -1743,6 +1743,20 @@ def result_pdf(eid):
  # mesmo quando existe um PDF antigo cadastrado, evitando duplicação de páginas.
  is_tmj_model=("laudotmj" in model_name or "tmj" in model_name)
  has_pdf_model=bool(clinic and clinic.report_model and Path(clinic.report_model).suffix.lower()==".pdf")
+ if has_pdf_model and not is_tmj_model:
+  # Modelos enviados com nome genérico podem conter o cabeçalho TMJ.
+  try:
+   from pypdf import PdfReader
+   if object_storage_enabled():
+    pdf_source=io.BytesIO(storage_bytes(clinic.report_model))
+   else:
+    pdf_source=str(UPLOAD/clinic.report_model)
+   reader=PdfReader(pdf_source)
+   first_page_text=(reader.pages[0].extract_text() or "") if reader.pages else ""
+   is_tmj_model="tmj" in first_page_text.casefold()
+  except Exception:
+   app.logger.warning("Não foi possível identificar o cabeçalho do modelo PDF da clínica",exc_info=True)
+
  # O modelo TMJ é reconstruído como documento fluido: o texto digitado no laudo
  # passa a fazer parte do fluxo do documento, empurrando o conteúdo seguinte e
  # criando novas páginas automaticamente, em vez de ser desenhado por cima do PDF.
