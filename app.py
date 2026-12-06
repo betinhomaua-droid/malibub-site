@@ -1739,7 +1739,8 @@ def result_pdf(eid):
  from xml.sax.saxutils import escape
  buf=io.BytesIO(); clinic=User.query.get(e.clinic_id)
  model_name=(clinic.report_model_name or "").lower() if clinic else ""
- # Para modelos identificados como TMJ, utilizar o gerador fluido dedicado,\n # mesmo quando existe um PDF antigo cadastrado, evitando duplicação de páginas.
+ # Para modelos identificados como TMJ, utilizar o gerador fluido dedicado,
+ # mesmo quando existe um PDF antigo cadastrado, evitando duplicação de páginas.
  is_tmj_model=("laudotmj" in model_name or "tmj" in model_name)
  has_pdf_model=bool(clinic and clinic.report_model and Path(clinic.report_model).suffix.lower()==".pdf")
  # O modelo TMJ é reconstruído como documento fluido: o texto digitado no laudo
