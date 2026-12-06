@@ -1739,10 +1739,24 @@ def result_pdf(eid):
  from xml.sax.saxutils import escape
  buf=io.BytesIO(); clinic=User.query.get(e.clinic_id)
  model_name=(clinic.report_model_name or "").lower() if clinic else ""
- # O gerador TMJ reconstruído é permitido somente quando não há PDF ativo.
- # Se a clínica cadastrou um PDF, preservar o arquivo escolhido no fluxo personalizado.
+ # Para modelos identificados como TMJ, utilizar o gerador fluido dedicado,
+ # mesmo quando existe um PDF antigo cadastrado, evitando duplicação de páginas.
  is_tmj_model=("laudotmj" in model_name or "tmj" in model_name)
  has_pdf_model=bool(clinic and clinic.report_model and Path(clinic.report_model).suffix.lower()==".pdf")
+ if has_pdf_model and not is_tmj_model:
+  # Modelos enviados com nome genérico podem conter o cabeçalho TMJ.
+  try:
+   from pypdf import PdfReader
+   if object_storage_enabled():
+    pdf_source=io.BytesIO(storage_bytes(clinic.report_model))
+   else:
+    pdf_source=str(UPLOAD/clinic.report_model)
+   reader=PdfReader(pdf_source)
+   model_header_text=" ".join((page.extract_text() or "")[:1200] for page in list(reader.pages)[:3])
+   is_tmj_model="tmj" in model_header_text.casefold()
+  except Exception:
+   app.logger.warning("Não foi possível identificar o cabeçalho do modelo PDF da clínica",exc_info=True)
+
  # O modelo TMJ é reconstruído como documento fluido: o texto digitado no laudo
  # passa a fazer parte do fluxo do documento, empurrando o conteúdo seguinte e
  # criando novas páginas automaticamente, em vez de ser desenhado por cima do PDF.
@@ -1859,7 +1873,6 @@ def result_pdf(eid):
    Spacer(1,5*mm),
    Paragraph("Este relatório foi baseado em imagens axiais, tangenciais, interseccionais (transaxiais ou parassagitais) de acordo com volume obtido.",normal),
    Paragraph("As impressões encontram-se em escala 1:1 podendo as mensurações serem realizadas diretamente nas imagens.",normal),
-   Paragraph("Os cortes transversais apresentam numerações no canto superior esquerdo e equivalem aos números constantes na parte superior da imagem panorâmica. Utilizando-se a escala milimetrada presente no lado direito dos cortes transversais, obtém-se o valor real da região desejada.",normal),
    Paragraph("<b>As mensurações são sugestivas devendo ficar a critério clínico a escolha do local, tamanho e angulação dos implantes.</b>",normal),
    Spacer(1,3*mm),
    Paragraph("É inerente a todo exame tomográfico, especialmente o de alta definição como este recebido, que estruturas metálicas de coroas protéticas, restaurações, núcleos e também de obturações endodônticas presentes nas regiões analisadas, formem imagens em forma de raios, prejudicando a avaliação das mesmas.",normal),
