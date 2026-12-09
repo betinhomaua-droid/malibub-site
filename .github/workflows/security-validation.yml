@@ -30,6 +30,8 @@ jobs:
         run: python -m unittest discover -s tests -p 'test_admin_clinic_logo_static.py' -v
       - name: Return-to-clinic regression checks
         run: python -m unittest discover -s tests -p 'test_return_exam_static.py' -v
+      - name: All report models paragraph spacing checks
+        run: python -m unittest discover -s tests -p 'test_report_spacing_all_models_static.py' -v
       - name: TMJ report layout regression checks
         run: python -m unittest discover -s tests -p 'test_tmj_report_static.py' -v
       - name: Panoramic ready attachment regression checks
