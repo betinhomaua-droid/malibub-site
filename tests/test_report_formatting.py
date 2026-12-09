@@ -37,9 +37,9 @@ class ReportFormattingTests(unittest.TestCase):
         self.assertIn("Linha um", [m for m, _ in blocks])
         self.assertIn("Linha dois", [m for m, _ in blocks])
 
-    def test_blank_lines_survive(self):
+    def test_redundant_blank_lines_are_removed(self):
         blocks = self.blocks("<div>Antes<br><br>Depois</div>")
-        self.assertIn("&nbsp;", [m for m, _ in blocks])
+        self.assertEqual([m for m, _ in blocks], ["Antes", "Depois"])
 
     def test_font_spanning_paragraph_boundary(self):
         blocks = self.blocks("<font face='arial'><div>Primeiro</div><div>Segundo</div></font>")
@@ -51,11 +51,18 @@ class ReportFormattingTests(unittest.TestCase):
         texts = [m for m, _ in blocks]
         self.assertTrue(any("Um" in m for m in texts))
         self.assertTrue(any("Dois" in m for m in texts))
-        self.assertIn("&nbsp;", texts)
+        self.assertNotIn("&nbsp;", texts)
+
+    def test_bullets_and_bold_are_preserved(self):
+        blocks = self.blocks("<p><strong>Dente 26:</strong></p><ul><li><strong>Raiz MV</strong> com alteração.</li><li>Raiz DV normal.</li></ul><p><strong>Dente 27:</strong></p>")
+        texts = [m for m, _ in blocks]
+        self.assertTrue(any("<b>Dente 26:</b>" in m for m in texts))
+        self.assertTrue(any("&#8226;" in m and "<b>Raiz MV</b>" in m for m in texts))
+        self.assertTrue(any("<b>Dente 27:</b>" in m for m in texts))
 
     def test_plain_text_fallback(self):
         blocks = self.blocks("", "Um" + chr(10) + chr(10) + "Dois")
-        self.assertEqual([m for m, _ in blocks], ["Um", "&nbsp;", "Dois"])
+        self.assertEqual([m for m, _ in blocks], ["Um", "Dois"])
 
 if __name__ == "__main__":
     unittest.main()

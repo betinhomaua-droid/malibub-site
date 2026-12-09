@@ -1461,7 +1461,7 @@ def rich_report_blocks(raw_html, plain):
      if self.list_stack and self.list_stack[-1]=="ol":self.counter+=1;self.parts.append(str(self.counter)+". ")
      else:self.parts.append("&#8226; ")
    elif tag in ("ul","ol"):self.flush();self.list_stack.append(tag);self.counter=0
-   elif tag=="br":self.flush(force=True)
+   elif tag=="br":self.flush(force=False)
    elif tag in ("b","strong","i","em","u"):
     mapped={"strong":"b","em":"i"}.get(tag,tag);self.parts.append("<"+mapped+">");self.tags.append((tag,mapped))
    elif tag in ("font","span"):
@@ -1473,13 +1473,18 @@ def rich_report_blocks(raw_html, plain):
     attributes=(" name='"+family+"'" if family else "")+(" size='"+size+"'" if size else "")
     self.parts.append("<font"+attributes+">");self.tags.append((tag,"font"))
   def handle_endtag(self,tag):
-   if tag in ("p","div","li"):self.flush(force=True)
+   if tag in ("p","div","li"):self.flush(force=False)
    elif tag in ("ul","ol"):
     self.flush()
     if self.list_stack:self.list_stack.pop()
    elif tag in ("b","strong","i","em","u","font","span"):
-    if self.tags and self.tags[-1][0]==tag:
-     self.parts.append("</"+self.tags.pop()[1]+">")
+    # Fechar somente a tag correspondente, sem descartar negrito/itálico
+    # quando o editor alterna listas, spans e formatação aninhada.
+    matching=next((i for i in range(len(self.tags)-1,-1,-1) if self.tags[i][0]==tag),None)
+    if matching is not None:
+     for _,mapped in reversed(self.tags[matching:]):
+      self.parts.append("</"+mapped+">")
+     self.tags=self.tags[:matching]
   def handle_data(self,data):
    # Preserve quebras de linha reais do editor, inclusive linhas vazias.
    # Evita transformar vários parágrafos em um único bloco no PDF.
@@ -1492,7 +1497,16 @@ def rich_report_blocks(raw_html, plain):
   p.feed(clean_report_html(raw_html));p.flush()
  if not p.blocks:
   p.blocks=[(esc(line) if line else "&nbsp;","left") for line in (plain or "").splitlines()]
- return p.blocks or [("&nbsp;","left")]
+ # Blocos vazios produzidos pelo editor (ex.: <p><br></p>) não devem
+ # virar parágrafos com altura própria no PDF.
+ from html import unescape as html_unescape
+ import re
+ meaningful=[]
+ for markup,alignment in p.blocks:
+  visible=html_unescape(re.sub(r"<[^>]+>","",markup)).replace("\u00a0"," ").strip()
+  if visible:
+   meaningful.append((markup,alignment))
+ return meaningful or [("&nbsp;","left")]
 
 @app.post("/exam/<int:eid>/devolver-clinica")
 def return_exam_to_clinic(eid):
@@ -1997,7 +2011,7 @@ def result_pdf(eid):
    cleaned=normalized_report_text(markup)
    if cleaned in (technique_key,disclaimer_key):
     continue
-   sty=ParagraphStyle("rich_body",parent=body,alignment={"left":0,"center":1,"right":2,"justify":4}.get(alignment,0))
+   sty=ParagraphStyle("rich_body",parent=body,alignment={"left":0,"center":1,"right":2,"justify":4}.get(alignment,0),spaceBefore=0,spaceAfter=3)
    story.append(Paragraph(markup,sty))
   if not is_panoramic:
    story += [Spacer(1,5*mm),Paragraph(escape(disclaimer_text),body)]
