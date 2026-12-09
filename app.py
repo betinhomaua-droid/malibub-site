@@ -1461,7 +1461,7 @@ def rich_report_blocks(raw_html, plain):
      if self.list_stack and self.list_stack[-1]=="ol":self.counter+=1;self.parts.append(str(self.counter)+". ")
      else:self.parts.append("&#8226; ")
    elif tag in ("ul","ol"):self.flush();self.list_stack.append(tag);self.counter=0
-   elif tag=="br":self.flush(force=True)
+   elif tag=="br":self.flush(force=False)
    elif tag in ("b","strong","i","em","u"):
     mapped={"strong":"b","em":"i"}.get(tag,tag);self.parts.append("<"+mapped+">");self.tags.append((tag,mapped))
    elif tag in ("font","span"):
@@ -1473,13 +1473,18 @@ def rich_report_blocks(raw_html, plain):
     attributes=(" name='"+family+"'" if family else "")+(" size='"+size+"'" if size else "")
     self.parts.append("<font"+attributes+">");self.tags.append((tag,"font"))
   def handle_endtag(self,tag):
-   if tag in ("p","div","li"):self.flush(force=True)
+   if tag in ("p","div","li"):self.flush(force=False)
    elif tag in ("ul","ol"):
     self.flush()
     if self.list_stack:self.list_stack.pop()
    elif tag in ("b","strong","i","em","u","font","span"):
-    if self.tags and self.tags[-1][0]==tag:
-     self.parts.append("</"+self.tags.pop()[1]+">")
+    # Fechar somente a tag correspondente, sem descartar negrito/itálico
+    # quando o editor alterna listas, spans e formatação aninhada.
+    matching=next((i for i in range(len(self.tags)-1,-1,-1) if self.tags[i][0]==tag),None)
+    if matching is not None:
+     for _,mapped in reversed(self.tags[matching:]):
+      self.parts.append("</"+mapped+">")
+     self.tags=self.tags[:matching]
   def handle_data(self,data):
    # Preserve quebras de linha reais do editor, inclusive linhas vazias.
    # Evita transformar vários parágrafos em um único bloco no PDF.
