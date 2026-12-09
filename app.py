@@ -1492,7 +1492,16 @@ def rich_report_blocks(raw_html, plain):
   p.feed(clean_report_html(raw_html));p.flush()
  if not p.blocks:
   p.blocks=[(esc(line) if line else "&nbsp;","left") for line in (plain or "").splitlines()]
- return p.blocks or [("&nbsp;","left")]
+ # Blocos vazios produzidos pelo editor (ex.: <p><br></p>) não devem
+ # virar parágrafos com altura própria no PDF.
+ from html import unescape as html_unescape
+ import re
+ meaningful=[]
+ for markup,alignment in p.blocks:
+  visible=html_unescape(re.sub(r"<[^>]+>","",markup)).replace("\u00a0"," ").strip()
+  if visible:
+   meaningful.append((markup,alignment))
+ return meaningful or [("&nbsp;","left")]
 
 @app.post("/exam/<int:eid>/devolver-clinica")
 def return_exam_to_clinic(eid):
@@ -1997,7 +2006,7 @@ def result_pdf(eid):
    cleaned=normalized_report_text(markup)
    if cleaned in (technique_key,disclaimer_key):
     continue
-   sty=ParagraphStyle("rich_body",parent=body,alignment={"left":0,"center":1,"right":2,"justify":4}.get(alignment,0))
+   sty=ParagraphStyle("rich_body",parent=body,alignment={"left":0,"center":1,"right":2,"justify":4}.get(alignment,0),spaceBefore=0,spaceAfter=3)
    story.append(Paragraph(markup,sty))
   if not is_panoramic:
    story += [Spacer(1,5*mm),Paragraph(escape(disclaimer_text),body)]
