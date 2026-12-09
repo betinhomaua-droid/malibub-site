@@ -11,6 +11,9 @@ class ReportSpacingTests(unittest.TestCase):
   self.assertIn("meaningful.append((markup,alignment))",section)
   self.assertIn('return meaningful or [("&nbsp;","left")]',section)
   self.assertIn('spaceBefore=0,spaceAfter=3',source)
+  self.assertIn('matching=next((i for i in range(len(self.tags)-1,-1,-1) if self.tags[i][0]==tag),None)',section)
+  self.assertIn('elif tag=="br":self.flush(force=False)',section)
+  self.assertIn('if tag in ("p","div","li"):self.flush(force=False)',section)
 
 if __name__=="__main__":
  unittest.main()
