@@ -1,4 +1,4 @@
-from flask import Flask, request, redirect, url_for, session, flash, render_template_string, send_from_directory, send_file, Response, stream_with_context
+from flask import Flask, request, redirect, url_for, session, flash, render_template_string, send_from_directory, send_file, Response, stream_with_context, jsonify
 from flask_sqlalchemy import SQLAlchemy
 from werkzeug.security import generate_password_hash, check_password_hash
 from werkzeug.utils import secure_filename
@@ -427,7 +427,8 @@ def page(body,title="MALIBUB"):
  nav=""
  if session.get("uid"):
   nav=f'''<aside><div class="brand">MALIBUB<span>Imaginologia</span><small>PRECISÃO • CONFIANÇA • AGILIDADE</small></div><a href="/dashboard">Painel</a>{'<a href="/new">Novo Exame</a>' if session.get('role')=='Clinica' else ''}{'<a href="/finance">Financeiro</a><a href="/admin/usuarios">Administração</a>' if session.get('role')=='Radiologista' else ''}<a href="/minha-conta">Minha conta</a><form method="post" action="/logout" style="margin:0">{csrf_field()}<button type="submit" style="width:100%;text-align:left;background:none;border:0;color:inherit;padding:12px 14px;cursor:pointer;font:inherit">Sair</button></form></aside>'''
-  return f'<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{title}</title><style>{CSS}</style><div class="shell">{nav}<main>{body}</main></div></html>'
+  notifier=('''<div id="exam-notifier" data-user="''' + str(session["uid"]) + '''" style="position:fixed;right:16px;bottom:16px;z-index:1000;background:white;color:#142c49;border:1px solid #b8c9dc;border-radius:12px;padding:10px 14px;box-shadow:0 3px 16px #0002;font-size:13px"><a href="/dashboard" style="color:inherit">🔔 <strong data-count hidden>0</strong> <span data-message>Verificando exames...</span></a> <button type="button" data-sound>Som ligado</button></div><script src="/static/exam-alerts.js" defer></script>''') if session.get("role")=="Radiologista" else ""
+  return f'<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{title}</title><style>{CSS}</style><div class="shell">{nav}<main>{body}</main></div>{notifier}</html>'
  return f'<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{title}</title><style>{CSS}</style>{body}</html>'
 
 _initialized=False
@@ -849,6 +850,13 @@ def edit_exam_type(eid):
  if e.exam_type not in allowed: options='<option value="" selected disabled>Selecione o tipo</option>'+options
  body=f"""<h1>Editar tipo de exame</h1><div class="card"><p>Protocolo: {html_escape(e.protocol)}</p><p>Paciente: {html_escape(e.patient)}</p><p>Tipo atual: {html_escape(e.exam_type)}</p><form method="post">{csrf_field()}<label>Tipo de exame<select name="exam_type" required>{options}</select></label><p>O valor contratado será recalculado pela tabela ativa da clínica, incluindo adicional de 50% para urgência. O prazo será mantido.</p><button type="submit">Salvar alteração</button><a class="btn" href="/dashboard">Cancelar</a></form></div>"""
  return page(body,"Editar tipo de exame")
+
+@app.get("/api/exam-alerts")
+def exam_alerts():
+ if not session.get("uid"):return jsonify({"error":"unauthorized"}),401
+ if session.get("role")!="Radiologista":return jsonify(ids=[],urgent=[])
+ exams=Exam.query.filter(Exam.status.notin_(["Liberado","Devolvido para correção"])).with_entities(Exam.id,Exam.priority).limit(1000).all()
+ return jsonify(ids=[e.id for e in exams],urgent=[e.id for e in exams if (e.priority or "").upper() in ("URG","URGENTE")])
 
 @app.route("/dashboard")
 def dashboard():
