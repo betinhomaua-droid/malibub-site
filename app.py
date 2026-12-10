@@ -2000,7 +2000,12 @@ def result_pdf(eid):
   disclaimer_text="A mensuração (em milímetros) é uma simulação para localização nos cortes, é anatômica e não traduz a dimensão e inclinação do implante, devendo ser utilizada apenas em caráter ilustrativo, podendo ser medida qualquer outra área de interesse dentro do volume adquirido ou, diretamente nas imagens, seguindo as escalas milimétricas situadas nas laterais do corte sagital. As imagens 3D não devem ser utilizadas para mensurações."
   compact_body=ParagraphStyle("cbct_compact_body",parent=body,spaceBefore=0,spaceAfter=0)
   observation_style=ParagraphStyle("cbct_observation",parent=compact_body,fontName="Helvetica-Bold",spaceBefore=0,spaceAfter=0)
-  story += [t,Spacer(1,7*mm),HRFlowable(width="100%",thickness=0.7,color=gold,spaceBefore=0,spaceAfter=3*mm),Paragraph("TOMOGRAFIA VOLUMÉTRICA POR FEIXE CÔNICO",ParagraphStyle("cbct_title",parent=title,alignment=TA_CENTER,fontSize=11,leading=14,textColor=navy)),HRFlowable(width="100%",thickness=0.7,color=gold,spaceBefore=3*mm,spaceAfter=3*mm),Paragraph(escape(technique_text),compact_body),Spacer(1,2*mm),Paragraph("Observa-se no volume adquirido:",observation_style),Spacer(1,2*mm)]
+  exam_heading="RADIOGRAFIA PANORÂMICA" if is_panoramic else "TOMOGRAFIA VOLUMÉTRICA POR FEIXE CÔNICO"
+  story += [t,Spacer(1,7*mm),HRFlowable(width="100%",thickness=0.7,color=gold,spaceBefore=0,spaceAfter=3*mm),Paragraph(exam_heading,ParagraphStyle("cbct_title",parent=title,alignment=TA_CENTER,fontSize=11,leading=14,textColor=navy)),HRFlowable(width="100%",thickness=0.7,color=gold,spaceBefore=3*mm)]
+  if not is_panoramic:
+   story += [Paragraph(escape(technique_text),compact_body),Spacer(1,2*mm)]
+  observation_heading="Observa-se no exame realizado:" if is_panoramic else "Observa-se no volume adquirido:"
+  story += [Paragraph(observation_heading,observation_style),Spacer(1,2*mm)]
  if not has_pdf_model:
   from html import unescape as html_unescape
   import re
