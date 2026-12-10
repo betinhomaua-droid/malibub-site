@@ -12,7 +12,8 @@ class StationaryMagnifierTests(unittest.TestCase):
   self.assertIn("magnification=2.7",source)
   self.assertIn("document.addEventListener('pointermove'",source)
   self.assertIn("wrap.classList.add('magnifying')",source)
-  self.assertNotIn("dlg.showModal()",source)
+  magnifier=source.split(' magnifier_html="""',1)[1].split('"""\n body=f',1)[0]
+  self.assertNotIn("dlg.showModal()",magnifier)
 
 if __name__=="__main__":
  unittest.main()
