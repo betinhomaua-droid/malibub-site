@@ -2004,7 +2004,8 @@ def result_pdf(eid):
   story += [t,Spacer(1,7*mm),HRFlowable(width="100%",thickness=0.7,color=gold,spaceBefore=0,spaceAfter=3*mm),Paragraph(exam_heading,ParagraphStyle("cbct_title",parent=title,alignment=TA_CENTER,fontSize=11,leading=14,textColor=navy)),HRFlowable(width="100%",thickness=0.7,color=gold,spaceBefore=3*mm)]
   if not is_panoramic:
    story += [Paragraph(escape(technique_text),compact_body),Spacer(1,2*mm)]
-  story += [Paragraph("Observa-se no volume adquirido:",observation_style),Spacer(1,2*mm)]
+  observation_heading="Observa-se no exame realizado:" if is_panoramic else "Observa-se no volume adquirido:"
+  story += [Paragraph(observation_heading,observation_style),Spacer(1,2*mm)]
  if not has_pdf_model:
   from html import unescape as html_unescape
   import re
