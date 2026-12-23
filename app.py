@@ -2432,7 +2432,7 @@ def finance_production_report():
  doc=SimpleDocTemplate(buf,pagesize=A4,rightMargin=16*mm,leftMargin=16*mm,topMargin=18*mm,bottomMargin=18*mm)
  styles=getSampleStyleSheet()
  title=ParagraphStyle("malibub_title",parent=styles["Title"],fontName="Helvetica-Bold",fontSize=17,leading=21,alignment=TA_CENTER,textColor=colors.HexColor("#087b9b"))
- story=[Paragraph("MALIBUB IMAGINOLOGIA ODONTOLÓGICA",title),Paragraph("Relatório de Produção por Período",styles["Heading2"]),Spacer(1,5*mm),Paragraph(f"<b>Clínica:</b> {escape(clinic.name)}",styles["BodyText"]),Paragraph(f"<b>Período:</b> {first.strftime('%d/%m/%Y')} a {(last-timedelta(days=1)).strftime('%d/%m/%Y')}",styles["BodyText"]),Paragraph(f"<b>Exames da plataforma:</b> {len(exams)} · <b>Exames externos:</b> {len(externals)}",styles["BodyText"]),Spacer(1,5*mm)]
+ story=[Paragraph("MALIBUB IMAGINOLOGIA ODONTOLÓGICA",title),Paragraph("Relatório de Produção por Período",styles["Heading2"]),Spacer(1,5*mm),Paragraph(f"<b>Clínica:</b> {escape(clinic.name if clinic else ext_client.name)}",styles["BodyText"]),Paragraph(f"<b>Período:</b> {first.strftime('%d/%m/%Y')} a {(last-timedelta(days=1)).strftime('%d/%m/%Y')}",styles["BodyText"]),Paragraph(f"<b>Exames da plataforma:</b> {len(exams)} · <b>Exames externos:</b> {len(externals)}",styles["BodyText"]),Spacer(1,5*mm)]
  patient_style=ParagraphStyle("production_patient",parent=styles["BodyText"],fontName="Helvetica",fontSize=8,leading=10)
  exam_style=ParagraphStyle("production_exam",parent=patient_style)
  data=[["Data","Paciente","Origem","Exame","Valor"]]
