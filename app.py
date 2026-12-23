@@ -2435,15 +2435,16 @@ def finance_production_report():
  story=[Paragraph("MALIBUB IMAGINOLOGIA ODONTOLÓGICA",title),Paragraph("Relatório de Produção por Período",styles["Heading2"]),Spacer(1,5*mm),Paragraph(f"<b>Clínica:</b> {escape(clinic.name if clinic else ext_client.name)}",styles["BodyText"]),Paragraph(f"<b>Período:</b> {first.strftime('%d/%m/%Y')} a {(last-timedelta(days=1)).strftime('%d/%m/%Y')}",styles["BodyText"]),Paragraph(f"<b>Exames da plataforma:</b> {len(exams)} · <b>Exames externos:</b> {len(externals)}",styles["BodyText"]),Spacer(1,5*mm)]
  patient_style=ParagraphStyle("production_patient",parent=styles["BodyText"],fontName="Helvetica",fontSize=8,leading=10)
  exam_style=ParagraphStyle("production_exam",parent=patient_style)
+ origin_name=escape((clinic.name if clinic else ext_client.name) or "-")
  data=[["Data","Paciente","Origem","Exame","Valor"]]
  for e in exams:
   value=values[e.protocol]
   value_text="PENDENTE" if value is None or value<=0 else f"R$ {value:.2f}"
-  data.append([(e.released_at or e.created_at).strftime("%d/%m/%Y"),Paragraph(escape(e.patient or "-"),patient_style),"Plataforma",Paragraph(escape(e.exam_type or "-"),exam_style),value_text])
+  data.append([(e.released_at or e.created_at).strftime("%d/%m/%Y"),Paragraph(escape(e.patient or "-"),patient_style),Paragraph(origin_name,patient_style),Paragraph(escape(e.exam_type or "-"),exam_style),value_text])
  for x in externals:
   item=external_finance.get(x.finance_id)
   if not item or not item.amount or item.amount<=0: billing_issues.append(f"Externo #{x.id}: receita ausente ou zerada")
-  data.append([x.service_date.strftime("%d/%m/%Y"),Paragraph(escape(x.patient),patient_style),"Externo",Paragraph(escape(x.exam_type),exam_style),f"R$ {item.amount:.2f}" if item and item.amount and item.amount>0 else "PENDENTE"])
+  data.append([x.service_date.strftime("%d/%m/%Y"),Paragraph(escape(x.patient),patient_style),Paragraph(origin_name,patient_style),Paragraph(escape(x.exam_type),exam_style),f"R$ {item.amount:.2f}" if item and item.amount and item.amount>0 else "PENDENTE"])
  data.append(["","","","TOTAL VÁLIDO",f"R$ {total:.2f}"])
  table=Table(data,colWidths=[24*mm,45*mm,38*mm,47*mm,24*mm],repeatRows=1)
  table.setStyle(TableStyle([("BACKGROUND",(0,0),(-1,0),colors.HexColor("#087b9b")),("TEXTCOLOR",(0,0),(-1,0),colors.white),("FONTNAME",(0,0),(-1,0),"Helvetica-Bold"),("FONTNAME",(3,-1),(-1,-1),"Helvetica-Bold"),("GRID",(0,0),(-1,-1),0.4,colors.HexColor("#b8cbd2")),("VALIGN",(0,0),(-1,-1),"TOP"),("ALIGN",(-1,1),(-1,-1),"RIGHT"),("PADDING",(0,0),(-1,-1),6)]))
